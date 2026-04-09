@@ -1,0 +1,91 @@
+[ ] Create room_types table (id, name, base_price, price_multiplier)
+[ ] Create rooms table (id, room_number, floor, status, hotel_id, room_type_id)
+[ ] Create guests table (id, name, email, phone, id_document, loyalty_tier)
+[ ] Create reservations table (id, confirmation_code, guest_id, room_id, check_in, check_out, status, total_price, source, special_requests)
+[ ] Create payments table (id, reservation_id, amount, method, status, transaction_id)
+[ ] Create reservation_extras table (id, reservation_id, type, price, quantity)
+[ ] Create staff table (id, name, role, email, is_active)
+
+
+
+CREATE DATABASE IF NOT EXISTS hotel_reservations;
+USE hotel_reservations;
+
+CREATE TABLE room_types (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    base_price DECIMAL(10,2) NOT NULL,
+    price_multiplier DECIMAL(5,2) DEFAULT 1.0
+);
+
+CREATE TABLE rooms (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    room_number VARCHAR(20) NOT NULL,
+    floor INT,
+    status ENUM('available', 'occupied', 'maintenance') DEFAULT 'available',
+    room_type_id INT,
+    FOREIGN KEY (room_type_id) REFERENCES room_types(id)
+);
+
+CREATE TABLE guests (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    email VARCHAR(255) UNIQUE,
+    phone VARCHAR(50),
+    id_document VARCHAR(100),
+    loyalty_tier ENUM('bronze', 'silver', 'gold', 'platinum') DEFAULT 'bronze'
+);
+
+CREATE TABLE reservations (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    confirmation_code VARCHAR(100) UNIQUE,
+    guest_id INT NOT NULL,
+    room_id INT NOT NULL,
+    check_in DATE NOT NULL,
+    check_out DATE NOT NULL,
+    status ENUM('pending', 'confirmed', 'cancelled', 'completed') DEFAULT 'pending',
+    total_price DECIMAL(10,2),
+    source VARCHAR(100),
+    special_requests TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (guest_id) REFERENCES guests(id),
+    FOREIGN KEY (room_id) REFERENCES rooms(id)
+);
+
+CREATE TABLE payments (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    reservation_id INT NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    method ENUM('cash', 'card', 'online'),
+    status ENUM('pending', 'paid', 'failed') DEFAULT 'pending',
+    transaction_id VARCHAR(255),
+    FOREIGN KEY (reservation_id) REFERENCES reservations(id) ON DELETE CASCADE
+);
+
+CREATE TABLE reservation_extras (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    reservation_id INT NOT NULL,
+    type ENUM('breakfast', 'lunch', 'dinner'),
+    price DECIMAL(10,2),
+    quantity INT DEFAULT 1,
+    FOREIGN KEY (reservation_id) REFERENCES reservations(id) ON DELETE CASCADE
+);
+
+CREATE TABLE staff (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    role VARCHAR(100),
+    email VARCHAR(255) UNIQUE,
+    is_active BOOLEAN DEFAULT TRUE
+);
+CREATE INDEX idx_reservation_room_dates
+ON reservations(room_id, check_in, check_out);
+
+CREATE INDEX idx_guest_reservations
+ON reservations(guest_id, created_at);
+
+CREATE INDEX idx_reservation_status
+ON reservations(status, check_in);
+
+CREATE INDEX idx_rooms_status
+ON rooms(status);
